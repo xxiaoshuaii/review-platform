@@ -1,0 +1,54 @@
+version: "3.8"
+
+# 一键启动开发依赖（MySQL + Redis）
+#   docker-compose up -d        启动
+#   docker-compose down         停止
+#   docker-compose logs -f      看日志
+#
+# 启动后：
+#   MySQL  localhost:3306  user=root pwd=1234
+#   Redis  localhost:6379
+# 应用本体仍用 IDE / mvn spring-boot:run 启动，方便热部署。
+
+services:
+  mysql:
+    image: mysql:5.7
+    container_name: review-mysql
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: "1234"
+      MYSQL_DATABASE: "heima-dianping"
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+08:00
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./src/main/resources/db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p1234"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:6.2
+    container_name: review-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  mysql-data:
+  redis-data:
